@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>StageFront — Event Ticketing</title>
+<style>
+  /* ── Reset & Variables ─────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --primary: #6c47ff;
+    --primary-dark: #5234d4;
+    --accent: #ff4f81;
+    --bg: #0f0f1a;
+    --surface: #1a1a2e;
+    --surface2: #22223b;
+    --text: #e8e8f0;
+    --muted: #8888aa;
+    --success: #22c55e;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --radius: 12px;
+    --shadow: 0 4px 24px rgba(108,71,255,0.15);
+  }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* ── Navbar ────────────────────────────────────────────────────── */
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; height: 64px;
+    background: var(--surface); border-bottom: 1px solid rgba(108,71,255,0.2);
+    position: sticky; top: 0; z-index: 100;
+    backdrop-filter: blur(10px);
+  }
+  .logo { font-size: 1.4rem; font-weight: 800; color: var(--primary); letter-spacing: -1px; }
+  .logo span { color: var(--accent); }
+  .nav-links { display: flex; gap: 8px; align-items: center; }
+  .nav-btn {
+    padding: 8px 18px; border-radius: 8px; border: none; cursor: pointer;
+    font-size: 0.9rem; font-weight: 600; transition: all 0.2s;
+  }
+  .nav-btn.ghost { background: transparent; color: var(--muted); }
+  .nav-btn.ghost:hover { color: var(--text); background: var(--surface2); }
+  .nav-btn.primary { background: var(--primary); color: #fff; }
+  .nav-btn.primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
+  .nav-btn.active { background: var(--surface2); color: var(--primary); }
+  .badge {
+    background: var(--accent); color: #fff; border-radius: 99px;
+    font-size: 0.7rem; padding: 2px 7px; margin-left: 4px;
+  }
+
+  /* ── Main Layout ───────────────────────────────────────────────── */
+  .container { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── Hero ──────────────────────────────────────────────────────── */
+  .hero {
+    text-align: center; padding: 80px 24px 60px;
+    background: radial-gradient(ellipse at 50% 0%, rgba(108,71,255,0.25) 0%, transparent 70%);
+  }
+  .hero h1 { font-size: 3rem; font-weight: 900; letter-spacing: -2px; margin-bottom: 16px; }
+  .hero h1 span { color: var(--accent); }
+  .hero p { color: var(--muted); font-size: 1.15rem; max-width: 500px; margin: 0 auto 32px; }
+  .hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    padding: 12px 28px; border-radius: 10px; border: none; cursor: pointer;
+    font-size: 1rem; font-weight: 700; transition: all 0.2s; display: inline-flex;
+    align-items: center; gap: 8px;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); transform: translateY(-2px); box-shadow: var(--shadow); }
+  .btn-outline { background: transparent; color: var(--text); border: 2px solid rgba(108,71,255,0.5); }
+  .btn-outline:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-2px); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #dc2626; }
+  .btn-sm { padding: 7px 14px; font-size: 0.85rem; border-radius: 8px; }
+
+  /* ── Search Bar ────────────────────────────────────────────────── */
+  .search-bar {
+    display: flex; gap: 10px; max-width: 600px; margin: 0 auto 40px;
+    background: var(--surface); border: 1px solid rgba(108,71,255,0.3);
+    border-radius: 12px; padding: 6px 6px 6px 16px; align-items: center;
+  }
+  .search-bar input {
+    flex: 1; background: none; border: none; outline: none;
+    color: var(--text); font-size: 1rem;
+  }
+  .search-bar input::placeholder { color: var(--muted); }
+
+  /* ── Section Headers ────────────────────────────────────────────  */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .section-title { font-size: 1.5rem; font-weight: 800; }
+  .section-title span { color: var(--primary); }
+
+  /* ── Event Cards Grid ──────────────────────────────────────────── */
+  .events-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+  }
+  .event-card {
+    background: var(--surface); border-radius: var(--radius);
+    border: 1px solid rgba(108,71,255,0.15); overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    position: relative;
+  }
+  .event-card:hover { transform: translateY(-4px); border-color: var(--primary); box-shadow: var(--shadow); }
+  .event-card-banner {
+    height: 120px; display: flex; align-items: center; justify-content: center;
+    font-size: 3rem; position: relative;
+  }
+  .event-card-body { padding: 16px; }
+  .event-category {
+    font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+    padding: 4px 10px; border-radius: 99px; display: inline-block; margin-bottom: 10px;
+  }
+  .cat-music { background: rgba(108,71,255,0.2); color: #a78bfa; }
+  .cat-sports { background: rgba(239,68,68,0.2); color: #f87171; }
+  .cat-tech { background: rgba(34,197,94,0.2); color: #4ade80; }
+  .cat-arts { background: rgba(245,158,11,0.2); color: #fbbf24; }
+  .cat-food { background: rgba(236,72,153,0.2); color: #f472b6; }
+  .event-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 8px; line-height: 1.3; }
+  .event-meta { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+  .event-meta-row { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.85rem; }
+  .event-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .event-price { font-size: 1.1rem; font-weight: 800; color: var(--primary); }
+  .event-price.free { color: var(--success); }
+  .event-actions { display: flex; gap: 8px; align-items: center; }
+
+  /* ── Bookmark Button ────────────────────────────────────────────  */
+  .bookmark-btn {
+    width: 36px; height: 36px; border-radius: 50%; border: 2px solid rgba(108,71,255,0.3);
+    background: transparent; cursor: pointer; font-size: 1.1rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; color: var(--muted);
+  }
+  .bookmark-btn:hover { border-color: var(--accent); background: rgba(255,79,129,0.1); color: var(--accent); transform: scale(1.1); }
+  .bookmark-btn.saved { border-color: var(--accent); background: rgba(255,79,129,0.15); color: var(--accent); }
+  .bookmark-btn.saved:hover { background: rgba(255,79,129,0.25); }
+
+  /* ── Seats badge ────────────────────────────────────────────────  */
+  .seats-badge {
+    font-size: 0.75rem; padding: 3px 8px; border-radius: 6px; font-weight: 600;
+  }
+  .seats-ok { background: rgba(34,197,94,0.15); color: var(--success); }
+  .seats-low { background: rgba(245,158,11,0.15); color: var(--warning); }
+  .seats-none { background: rgba(239,68,68,0.15); color: var(--danger); }
+
+  /* ── Toast ──────────────────────────────────────────────────────  */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+    background: var(--surface2); border: 1px solid rgba(108,71,255,0.3);
+    color: var(--text); padding: 12px 20px; border-radius: 10px;
+    font-size: 0.95rem; font-weight: 600;
+    transform: translateY(100px); opacity: 0;
+    transition: all 0.3s; pointer-events: none;
+    display: flex; align-items: center; gap: 8px;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ── Auth Modal ─────────────────────────────────────────────────  */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.7); align-items: center; justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid rgba(108,71,255,0.3);
+    border-radius: 16px; padding: 32px; width: 100%; max-width: 400px;
+    position: relative;
+  }
+  .modal h2 { font-size: 1.5rem; font-weight: 800; margin-bottom: 24px; }
+  .modal-close {
+    position: absolute; top: 16px; right: 16px; background: none;
+    border: none; color: var(--muted); font-size: 1.3rem; cursor: pointer;
+  }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 10px 14px; background: var(--surface2);
+    border: 1px solid rgba(108,71,255,0.25); border-radius: 8px;
+    color: var(--text); font-size: 0.95rem; outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--primary); }
+  .form-group select option { background: var(--surface2); }
+  .form-error { color: var(--danger); font-size: 0.82rem; margin-top: 6px; display: none; }
+  .modal-footer { text-align: center; margin-top: 16px; color: var(--muted); font-size: 0.85rem; }
+  .modal-footer a { color: var(--primary); cursor: pointer; font-weight: 600; }
+
+  /* ── Tabs ───────────────────────────────────────────────────────  */
+  .tabs { display: flex; gap: 4px; background: var(--surface2); border-radius: 10px; padding: 4px; margin-bottom: 24px; }
+  .tab-btn {
+    flex: 1; padding: 10px; border: none; border-radius: 8px; cursor: pointer;
+    font-size: 0.9rem; font-weight: 600; background: none; color: var(--muted);
+    transition: all 0.2s;
+  }
+  .tab-btn.active { background: var(--primary); color: #fff; }
+
+  /* ── Saved Events Page ──────────────────────────────────────────  */
+  .empty-state {
+    text-align: center; padding: 80px 24px; color: var(--muted);
+  }
+  .empty-state .icon { font-size: 4rem; margin-bottom: 16px; }
+  .empty-state h3 { font-size: 1.3rem; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+
+  /* ── Stats Bar ──────────────────────────────────────────────────  */
+  .stats-bar {
+    display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 32px;
+  }
+  .stat-card {
+    flex: 1; min-width: 140px; background: var(--surface); border-radius: var(--radius);
+    border: 1px solid rgba(108,71,255,0.15); padding: 20px;
+  }
+  .stat-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+  .stat-value { font-size: 2rem; font-weight: 900; margin-top: 4px; }
+
+  /* ── Filter Pills ───────────────────────────────────────────────  */
+  .filter-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+  .pill {
+    padding: 6px 16px; border-radius: 99px; border: 1px solid rgba(108,71,255,0.25);
+    background: transparent; color: var(--muted); font-size: 0.85rem; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .pill:hover, .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  /* ── Booking Modal ──────────────────────────────────────────────  */
+  .event-detail-header { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 24px; }
+  .event-detail-icon { font-size: 3rem; }
+  .seat-selector { display: flex; align-items: center; gap: 12px; margin: 16px 0; }
+  .seat-btn {
+    width: 36px; height: 36px; border-radius: 50%; border: 2px solid rgba(108,71,255,0.4);
+    background: transparent; color: var(--text); font-size: 1.2rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-weight: 700;
+    transition: all 0.2s;
+  }
+  .seat-btn:hover { background: var(--primary); border-color: var(--primary); }
+  .seat-count { font-size: 1.5rem; font-weight: 800; min-width: 32px; text-align: center; }
+  .total-price { font-size: 1.3rem; font-weight: 800; color: var(--primary); margin: 16px 0; }
+
+  /* ── Responsive ─────────────────────────────────────────────────  */
+  @media (max-width: 600px) {
+    .hero h1 { font-size: 2rem; }
+    nav { padding: 0 16px; }
+    .container { padding: 20px 16px; }
+    .stats-bar { gap: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Navbar ───────────────────────────────────────────────────────── -->
+<nav>
+  <div class="logo">Stage<span>Front</span></div>
+  <div class="nav-links">
+    <button class="nav-btn ghost active" onclick="showPage('events')">🎫 Events</button>
+    <button class="nav-btn ghost" onclick="showPage('saved')">
+      ♥ Saved <span class="badge" id="saved-count">0</span>
+    </button>
+    <button class="nav-btn ghost" onclick="showPage('my-bookings')" id="bookings-nav" style="display:none">📋 My Bookings</button>
+    <button class="nav-btn primary" id="login-btn" onclick="openModal('login')">Login</button>
+    <button class="nav-btn ghost" id="logout-btn" style="display:none" onclick="logout()">👤 <span id="user-name"></span> · Logout</button>
+  </div>
+</nav>
+
+<!-- ── Toast ─────────────────────────────────────────────────────────── -->
+<div id="toast"></div>
+
+<!-- ── LOGIN MODAL ───────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="login-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('login')">✕</button>
+    <h2 id="auth-modal-title">🔐 Login</h2>
+    <div id="register-only" style="display:none">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="reg-name" placeholder="Your name"/>
+      </div>
+      <div class="form-group">
+        <label>Role</label>
+        <select id="reg-role">
+          <option value="USER">User (attendee)</option>
+          <option value="ORGANIZER">Organizer</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="auth-email" placeholder="you@example.com"/>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="auth-password" placeholder="••••••••"/>
+    </div>
+    <div class="form-error" id="auth-error"></div>
+    <button class="btn btn-primary" style="width:100%" id="auth-submit-btn" onclick="submitAuth()">Login</button>
+    <div class="modal-footer" id="auth-switch">
+      Don't have an account? <a onclick="switchAuthMode()">Register</a>
+    </div>
+  </div>
+</div>
+
+<!-- ── BOOKING MODAL ─────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="booking-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('booking')">✕</button>
+    <h2>🎟️ Book Tickets</h2>
+    <div class="event-detail-header">
+      <div class="event-detail-icon" id="bm-icon"></div>
+      <div>
+        <div style="font-size:1.2rem;font-weight:800" id="bm-title"></div>
+        <div style="color:var(--muted);font-size:0.9rem;margin-top:4px" id="bm-venue"></div>
+        <div style="color:var(--muted);font-size:0.9rem" id="bm-date"></div>
+      </div>
+    </div>
+    <div style="color:var(--muted);font-size:0.9rem;margin-bottom:8px">Available Seats: <strong id="bm-available" style="color:var(--success)"></strong></div>
+    <div style="font-size:0.9rem;color:var(--muted)">Number of Tickets</div>
+    <div class="seat-selector">
+      <button class="seat-btn" onclick="changeSeats(-1)">−</button>
+      <div class="seat-count" id="seat-count-display">1</div>
+      <button class="seat-btn" onclick="changeSeats(1)">+</button>
+    </div>
+    <div class="total-price">Total: ₹<span id="bm-total">0</span></div>
+    <div class="form-error" id="booking-error"></div>
+    <button class="btn btn-primary" style="width:100%" onclick="confirmBooking()">Confirm Booking</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<!--  EVENTS PAGE                                                      -->
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<div class="page active" id="page-events">
+  <div class="hero">
+    <h1>Find Your Next<br/><span>Experience</span></h1>
+    <p>Book tickets for the best concerts, sports, tech talks, and more.</p>
+    <div class="search-bar">
+      <span>🔍</span>
+      <input type="text" id="search-input" placeholder="Search events by name, venue, city..." oninput="filterEvents()"/>
+      <button class="btn btn-primary btn-sm" onclick="filterEvents()">Search</button>
+    </div>
+    <div class="filter-pills" style="justify-content:center">
+      <button class="pill active" onclick="setFilter('all',this)">All</button>
+      <button class="pill" onclick="setFilter('music',this)">🎵 Music</button>
+      <button class="pill" onclick="setFilter('sports',this)">⚽ Sports</button>
+      <button class="pill" onclick="setFilter('tech',this)">💻 Tech</button>
+      <button class="pill" onclick="setFilter('arts',this)">🎨 Arts</button>
+      <button class="pill" onclick="setFilter('food',this)">🍕 Food</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="section-header">
+      <div class="section-title">🔥 <span>Upcoming</span> Events</div>
+      <div style="color:var(--muted);font-size:0.9rem" id="events-count"></div>
+    </div>
+    <div class="events-grid" id="events-grid">
+      <div style="color:var(--muted);padding:40px">Loading events…</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<!--  SAVED EVENTS PAGE                                                -->
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-saved">
+  <div class="container">
+    <div class="section-header" style="margin-top:16px">
+      <div class="section-title">♥ <span>Saved</span> Events</div>
+      <button class="btn btn-outline btn-sm" onclick="clearAllSaved()" id="clear-saved-btn" style="display:none">🗑️ Clear All</button>
+    </div>
+    <div id="saved-events-grid" class="events-grid"></div>
+    <div id="saved-empty" class="empty-state" style="display:none">
+      <div class="icon">🔖</div>
+      <h3>No saved events yet</h3>
+      <p>Click the ♡ button on any event to save it here for quick access.</p>
+      <button class="btn btn-primary" style="margin-top:20px" onclick="showPage('events')">Browse Events</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<!--  MY BOOKINGS PAGE                                                 -->
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-my-bookings">
+  <div class="container">
+    <div class="section-header" style="margin-top:16px">
+      <div class="section-title">📋 <span>My</span> Bookings</div>
+    </div>
+    <div class="stats-bar" id="booking-stats"></div>
+    <div id="bookings-list"></div>
+    <div id="bookings-empty" class="empty-state" style="display:none">
+      <div class="icon">🎫</div>
+      <h3>No bookings yet</h3>
+      <p>Book your first event and your tickets will appear here.</p>
+      <button class="btn btn-primary" style="margin-top:20px" onclick="showPage('events')">Browse Events</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════════════════════════════════
+const API = 'http://localhost:8080';
+
+// ═══════════════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════════════
+let token = localStorage.getItem('sf_token') || null;
+let currentUser = JSON.parse(localStorage.getItem('sf_user') || 'null');
+let allEvents = [];
+let activeFilter = 'all';
+let authMode = 'login';          // 'login' | 'register'
+let bookingEvent = null;         // event being booked
+let selectedSeats = 1;
+
+// ── Saved events (localStorage) ──
+function getSavedIds() { return JSON.parse(localStorage.getItem('sf_saved') || '[]'); }
+function isSaved(id) { return getSavedIds().includes(id); }
+function toggleSave(id) {
+  let ids = getSavedIds();
+  if (ids.includes(id)) {
+    ids = ids.filter(x => x !== id);
+    toast('💔 Event removed from saved');
+  } else {
+    ids.push(id);
+    toast('♥ Event saved!');
+  }
+  localStorage.setItem('sf_saved', JSON.stringify(ids));
+  updateSavedCount();
+  document.querySelectorAll(`.bookmark-btn[data-id="${id}"]`).forEach(b => {
+    b.classList.toggle('saved', ids.includes(id));
+    b.title = ids.includes(id) ? 'Remove from saved' : 'Save event';
+    b.textContent = ids.includes(id) ? '♥' : '♡';
+  });
+}
+function clearAllSaved() {
+  if (!confirm('Remove all saved events?')) return;
+  localStorage.removeItem('sf_saved');
+  updateSavedCount();
+  renderSavedPage();
+  toast('🗑️ All saved events cleared');
+}
+function updateSavedCount() {
+  const c = getSavedIds().length;
+  document.getElementById('saved-count').textContent = c;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════════════════
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (name === 'events') renderEventsPage();
+  if (name === 'saved')  renderSavedPage();
+  if (name === 'my-bookings') renderBookingsPage();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════════════════════════
+let toastTimer;
+function toast(msg, type='info') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.className = '', 3000);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  MODALS
+// ═══════════════════════════════════════════════════════════════════
+function openModal(id) { document.getElementById(id+'-modal').classList.add('open'); }
+function closeModal(id) { document.getElementById(id+'-modal').classList.remove('open'); }
+
+// ═══════════════════════════════════════════════════════════════════
+//  AUTH
+// ═══════════════════════════════════════════════════════════════════
+function switchAuthMode() {
+  authMode = authMode === 'login' ? 'register' : 'login';
+  document.getElementById('auth-modal-title').textContent = authMode === 'login' ? '🔐 Login' : '📝 Register';
+  document.getElementById('auth-submit-btn').textContent = authMode === 'login' ? 'Login' : 'Create Account';
+  document.getElementById('register-only').style.display = authMode === 'register' ? 'block' : 'none';
+  document.getElementById('auth-switch').innerHTML = authMode === 'login'
+    ? "Don't have an account? <a onclick='switchAuthMode()'>Register</a>"
+    : "Already have an account? <a onclick='switchAuthMode()'>Login</a>";
+  document.getElementById('auth-error').style.display = 'none';
+}
+
+async function submitAuth() {
+  const email = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-password').value;
+  const errEl = document.getElementById('auth-error');
+  errEl.style.display = 'none';
+
+  if (!email || !password) { showErr(errEl, 'Email and password are required'); return; }
+
+  try {
+    if (authMode === 'register') {
+      const role = document.getElementById('reg-role').value;
+      const name = document.getElementById('reg-name').value.trim();
+      const res = await apiFetch('/auth/register', 'POST', { email, password, role, fullName: name });
+      if (!res.success) { showErr(errEl, res.message || 'Registration failed'); return; }
+      toast('✅ Account created! Please login.');
+      authMode = 'register'; switchAuthMode();
+    } else {
+      const res = await apiFetch('/auth/login', 'POST', { email, password });
+      if (!res.success || !res.data?.token) { showErr(errEl, res.message || 'Invalid credentials'); return; }
+      token = res.data.token;
+      currentUser = res.data;
+      localStorage.setItem('sf_token', token);
+      localStorage.setItem('sf_user', JSON.stringify(currentUser));
+      closeModal('login');
+      updateAuthUI();
+      toast('👋 Welcome back, ' + (email.split('@')[0]));
+      renderEventsPage();
+    }
+  } catch(e) {
+    showErr(errEl, 'Server unreachable. Using demo mode.');
+    // Demo mode fallback
+    if (authMode === 'login' && email && password) {
+      token = 'demo-token';
+      currentUser = { email, role: 'USER' };
+      localStorage.setItem('sf_token', token);
+      localStorage.setItem('sf_user', JSON.stringify(currentUser));
+      closeModal('login');
+      updateAuthUI();
+      toast('👋 Logged in (demo mode)');
+      renderEventsPage();
+    }
+  }
+}
+function showErr(el, msg) { el.textContent = msg; el.style.display = 'block'; }
+
+function logout() {
+  token = null; currentUser = null;
+  localStorage.removeItem('sf_token');
+  localStorage.removeItem('sf_user');
+  updateAuthUI();
+  renderEventsPage();
+  toast('👋 Logged out');
+}
+
+function updateAuthUI() {
+  const loggedIn = !!token;
+  document.getElementById('login-btn').style.display = loggedIn ? 'none' : '';
+  document.getElementById('logout-btn').style.display = loggedIn ? '' : 'none';
+  document.getElementById('bookings-nav').style.display = loggedIn ? '' : 'none';
+  if (currentUser) document.getElementById('user-name').textContent = currentUser.email?.split('@')[0] || 'User';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  API HELPER
+// ═══════════════════════════════════════════════════════════════════
+async function apiFetch(path, method='GET', body=null) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token && token !== 'demo-token') headers['Authorization'] = 'Bearer ' + token;
+  const opts = { method, headers };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(API + path, opts);
+  return res.json();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  DEMO EVENTS (shown when API unreachable)
+// ═══════════════════════════════════════════════════════════════════
+const DEMO_EVENTS = [
+  { id:1, name:'Coldplay Live in Mumbai', venue:'DY Patil Stadium', city:'Mumbai', date:'2026-12-15', time:'19:00', price:3500, totalSeats:50000, bookedSeats:48000, category:'music', icon:'🎸', description:'Coldplay returns to India for their Music of the Spheres world tour.' },
+  { id:2, name:'IPL Finals 2027', venue:'Wankhede Stadium', city:'Mumbai', date:'2027-05-28', time:'19:30', price:1200, totalSeats:30000, bookedSeats:25000, category:'sports', icon:'🏏', description:'The grand finale of IPL 2027. Witness history in the making.' },
+  { id:3, name:'Google I/O Extended Bangalore', venue:'KTPO Trade Centre', city:'Bangalore', date:'2027-01-20', time:'09:00', price:0, totalSeats:2000, bookedSeats:800, category:'tech', icon:'💻', description:'Experience Google developer keynotes, workshops and networking.' },
+  { id:4, name:'Sunburn Festival Goa', venue:'Vagator Beach', city:'Goa', date:'2026-12-28', time:'16:00', price:4999, totalSeats:20000, bookedSeats:19500, category:'music', icon:'🎧', description:'Asia\'s biggest electronic music festival returns to Goa.' },
+  { id:5, name:'ProKabaddi League Finals', venue:'NSCI Dome', city:'Mumbai', date:'2027-02-10', time:'20:00', price:500, totalSeats:8000, bookedSeats:7200, category:'sports', icon:'⚡', description:'Watch the best kabaddi teams compete for the championship.' },
+  { id:6, name:'International Art Expo', venue:'NGMA', city:'Delhi', date:'2027-01-05', time:'10:00', price:200, totalSeats:5000, bookedSeats:1200, category:'arts', icon:'🎨', description:'World-class artworks from 50+ countries at the National Gallery.' },
+  { id:7, name:'Lollapalooza India', venue:'Mahalaxmi Race Course', city:'Mumbai', date:'2027-01-27', time:'14:00', price:6000, totalSeats:40000, bookedSeats:35000, category:'music', icon:'🎤', description:'Multi-stage music festival featuring global and Indian artists.' },
+  { id:8, name:'TechSparks 2027', venue:'BIEC', city:'Bangalore', date:'2027-02-14', time:'09:30', price:999, totalSeats:3000, bookedSeats:1800, category:'tech', icon:'🚀', description:'India\'s biggest startup-tech event. Pitch, network, learn.' },
+  { id:9, name:'World Street Food Congress', venue:'MMRDA Grounds', city:'Mumbai', date:'2027-01-15', time:'11:00', price:150, totalSeats:10000, bookedSeats:3000, category:'food', icon:'🍜', description:'50+ street food chefs from 20 countries in one place.' },
+  { id:10, name:'Khajuraho Dance Festival', venue:'Khajuraho Temples', city:'Khajuraho', date:'2027-02-20', time:'18:00', price:300, totalSeats:3000, bookedSeats:2100, category:'arts', icon:'💃', description:'Classical Indian dance forms performed against temple backdrops.' },
+  { id:11, name:'FC Barcelona Legends Tour', venue:'Salt Lake Stadium', city:'Kolkata', date:'2027-03-05', time:'19:00', price:800, totalSeats:60000, bookedSeats:55000, category:'sports', icon:'⚽', description:'FC Barcelona legends play an exhibition match in India.' },
+  { id:12, name:'Brewmasters Craft Beer Fest', venue:'Nehru Park', city:'Delhi', date:'2027-02-07', time:'13:00', price:599, totalSeats:5000, bookedSeats:1200, category:'food', icon:'🍺', description:'Sample 100+ craft beers from Indian and international breweries.' },
+];
+
+// ═══════════════════════════════════════════════════════════════════
+//  EVENTS PAGE
+// ═══════════════════════════════════════════════════════════════════
+async function loadEvents() {
+  try {
+    const res = await apiFetch('/api/events');
+    if (res && Array.isArray(res.data)) {
+      allEvents = res.data.map(e => ({
+        id: e.id,
+        name: e.name || e.eventName,
+        venue: e.venue || e.location,
+        city: e.city || '',
+        date: e.date || e.eventDate,
+        time: e.time || e.eventTime || '18:00',
+        price: e.ticketPrice || e.price || 0,
+        totalSeats: e.totalCapacity || e.totalSeats || 0,
+        bookedSeats: e.bookedSeats || 0,
+        category: (e.category || 'music').toLowerCase(),
+        icon: getCategoryIcon((e.category||'music').toLowerCase()),
+        description: e.description || ''
+      }));
+    } else { allEvents = DEMO_EVENTS; }
+  } catch { allEvents = DEMO_EVENTS; }
+  renderEventsPage();
+}
+
+function getCategoryIcon(cat) {
+  const m = {music:'🎸',sports:'⚽',tech:'💻',arts:'🎨',food:'🍕'};
+  return m[cat] || '🎫';
+}
+
+function getAvailable(e) { return (e.totalSeats||0) - (e.bookedSeats||0); }
+function getSeatsClass(avail, total) {
+  if (avail <= 0) return 'seats-none';
+  if (avail / total < 0.15) return 'seats-low';
+  return 'seats-ok';
+}
+function getSeatsText(avail) {
+  if (avail <= 0) return 'Sold Out';
+  if (avail < 50) return avail + ' left!';
+  return avail + ' available';
+}
+
+function renderEventCard(e, extraClass='') {
+  const avail = getAvailable(e);
+  const saved = isSaved(e.id);
+  const catClass = 'cat-' + e.category;
+  const bannerColors = {music:'#1e1035',sports:'#1a0505',tech:'#001a00',arts:'#1a1000',food:'#1a0014'};
+  const bg = bannerColors[e.category] || '#1a1a2e';
+  const priceText = e.price === 0 ? '<span class="event-price free">FREE</span>' :
+    `<span class="event-price">₹${e.price.toLocaleString()}</span>`;
+
+  return `<div class="event-card ${extraClass}" id="card-${e.id}">
+    <div class="event-card-banner" style="background:${bg}">${e.icon}</div>
+    <div class="event-card-body">
+      <span class="event-category ${catClass}">${e.category}</span>
+      <div class="event-title">${e.name}</div>
+      <div class="event-meta">
+        <div class="event-meta-row">📍 ${e.venue}${e.city ? ', '+e.city : ''}</div>
+        <div class="event-meta-row">📅 ${formatDate(e.date)} · ${e.time||''}</div>
+        ${e.description ? `<div class="event-meta-row" style="font-style:italic;margin-top:2px">${e.description.substring(0,80)}…</div>` : ''}
+      </div>
+      <div class="event-footer">
+        <div>
+          ${priceText}
+          <div style="margin-top:4px">
+            <span class="seats-badge ${getSeatsClass(avail, e.totalSeats)}">${getSeatsText(avail)}</span>
+          </div>
+        </div>
+        <div class="event-actions">
+          <button class="bookmark-btn ${saved?'saved':''}" data-id="${e.id}"
+            title="${saved?'Remove from saved':'Save event'}"
+            onclick="toggleSave(${e.id})">${saved?'♥':'♡'}</button>
+          ${avail > 0
+            ? `<button class="btn btn-primary btn-sm" onclick="openBooking(${e.id})">Book</button>`
+            : `<button class="btn btn-sm" disabled style="background:var(--surface2);color:var(--muted);cursor:not-allowed">Sold Out</button>`}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function setFilter(cat, el) {
+  activeFilter = cat;
+  document.querySelectorAll('.filter-pills .pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  renderEventsPage();
+}
+
+function filterEvents() {
+  renderEventsPage();
+}
+
+function renderEventsPage() {
+  const q = (document.getElementById('search-input')?.value || '').toLowerCase();
+  let filtered = allEvents.filter(e => {
+    const matchCat = activeFilter === 'all' || e.category === activeFilter;
+    const matchQ = !q || e.name.toLowerCase().includes(q) ||
+      (e.venue||'').toLowerCase().includes(q) ||
+      (e.city||'').toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+  document.getElementById('events-count').textContent = filtered.length + ' event' + (filtered.length!==1?'s':'') + ' found';
+  document.getElementById('events-grid').innerHTML = filtered.length
+    ? filtered.map(e => renderEventCard(e)).join('')
+    : '<div style="color:var(--muted);padding:40px;grid-column:1/-1;text-align:center">No events match your search.</div>';
+}
+
+function formatDate(d) {
+  if (!d) return '';
+  try {
+    return new Date(d).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+  } catch { return d; }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  SAVED EVENTS PAGE
+// ═══════════════════════════════════════════════════════════════════
+function renderSavedPage() {
+  const ids = getSavedIds();
+  const grid = document.getElementById('saved-events-grid');
+  const empty = document.getElementById('saved-empty');
+  const clearBtn = document.getElementById('clear-saved-btn');
+
+  if (ids.length === 0) {
+    grid.innerHTML = '';
+    empty.style.display = 'block';
+    clearBtn.style.display = 'none';
+    return;
+  }
+
+  empty.style.display = 'none';
+  clearBtn.style.display = '';
+  const saved = allEvents.filter(e => ids.includes(e.id));
+  // If allEvents not loaded yet, use demo
+  const list = saved.length ? saved : DEMO_EVENTS.filter(e => ids.includes(e.id));
+  grid.innerHTML = list.map(e => renderEventCard(e, 'saved-card')).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  BOOKING
+// ═══════════════════════════════════════════════════════════════════
+function openBooking(eventId) {
+  if (!token) {
+    toast('🔐 Please login to book tickets');
+    openModal('login');
+    return;
+  }
+  bookingEvent = allEvents.find(e => e.id === eventId) || DEMO_EVENTS.find(e => e.id === eventId);
+  if (!bookingEvent) return;
+  selectedSeats = 1;
+  document.getElementById('bm-icon').textContent = bookingEvent.icon;
+  document.getElementById('bm-title').textContent = bookingEvent.name;
+  document.getElementById('bm-venue').textContent = '📍 ' + bookingEvent.venue + (bookingEvent.city ? ', '+bookingEvent.city : '');
+  document.getElementById('bm-date').textContent = '📅 ' + formatDate(bookingEvent.date);
+  document.getElementById('bm-available').textContent = getAvailable(bookingEvent);
+  document.getElementById('seat-count-display').textContent = selectedSeats;
+  document.getElementById('bm-total').textContent = (bookingEvent.price * selectedSeats).toLocaleString();
+  document.getElementById('booking-error').style.display = 'none';
+  openModal('booking');
+}
+
+function changeSeats(delta) {
+  if (!bookingEvent) return;
+  const avail = getAvailable(bookingEvent);
+  selectedSeats = Math.max(1, Math.min(avail, Math.min(10, selectedSeats + delta)));
+  document.getElementById('seat-count-display').textContent = selectedSeats;
+  document.getElementById('bm-total').textContent = (bookingEvent.price * selectedSeats).toLocaleString();
+}
+
+async function confirmBooking() {
+  if (!bookingEvent) return;
+  const errEl = document.getElementById('booking-error');
+  errEl.style.display = 'none';
+
+  if (token === 'demo-token') {
+    // Demo mode — fake booking
+    const booking = {
+      id: Date.now(),
+      eventId: bookingEvent.id,
+      eventName: bookingEvent.name,
+      seats: selectedSeats,
+      totalPrice: bookingEvent.price * selectedSeats,
+      status: 'CONFIRMED',
+      bookedAt: new Date().toISOString()
+    };
+    const bookings = JSON.parse(localStorage.getItem('sf_bookings')||'[]');
+    bookings.push(booking);
+    localStorage.setItem('sf_bookings', JSON.stringify(bookings));
+    closeModal('booking');
+    toast('🎉 Booking confirmed! ' + selectedSeats + ' ticket(s) for ' + bookingEvent.name);
+    return;
+  }
+
+  try {
+    const res = await apiFetch('/api/bookings', 'POST', {
+      eventId: bookingEvent.id,
+      numberOfSeats: selectedSeats,
+      idempotencyKey: 'FE-' + Date.now()
+    });
+    if (res.success) {
+      closeModal('booking');
+      toast('🎉 Booking confirmed! ' + selectedSeats + ' ticket(s) booked.');
+      // Auto-send notification
+      try {
+        await apiFetch('/api/notifications/send', 'POST', {
+          userEmail: currentUser.email,
+          title: 'Booking Confirmed! 🎫',
+          message: `Your booking for '${bookingEvent.name}' is confirmed! ${selectedSeats} seat(s).`,
+          type: 'BOOKING_CONFIRMED',
+          referenceId: res.data?.id,
+          referenceType: 'BOOKING'
+        });
+      } catch {}
+    } else {
+      showErr(errEl, res.message || 'Booking failed');
+    }
+  } catch(e) {
+    showErr(errEl, 'Error connecting to server. Try again.');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  MY BOOKINGS PAGE
+// ═══════════════════════════════════════════════════════════════════
+async function renderBookingsPage() {
+  let bookings = [];
+  if (token === 'demo-token') {
+    bookings = JSON.parse(localStorage.getItem('sf_bookings')||'[]');
+  } else {
+    try {
+      const res = await apiFetch('/api/bookings/my');
+      bookings = (res.success && Array.isArray(res.data)) ? res.data : [];
+    } catch { bookings = []; }
+  }
+
+  const list = document.getElementById('bookings-list');
+  const empty = document.getElementById('bookings-empty');
+  const stats = document.getElementById('booking-stats');
+
+  if (bookings.length === 0) {
+    list.innerHTML = ''; empty.style.display = 'block'; stats.innerHTML = '';
+    return;
+  }
+  empty.style.display = 'none';
+
+  const confirmed = bookings.filter(b => b.status === 'CONFIRMED').length;
+  const cancelled = bookings.filter(b => b.status === 'CANCELLED').length;
+  const totalSpent = bookings.filter(b=>b.status==='CONFIRMED').reduce((s,b)=>s+(b.totalPrice||0),0);
+
+  stats.innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total Bookings</div><div class="stat-value" style="color:var(--primary)">${bookings.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Confirmed</div><div class="stat-value" style="color:var(--success)">${confirmed}</div></div>
+    <div class="stat-card"><div class="stat-label">Cancelled</div><div class="stat-value" style="color:var(--danger)">${cancelled}</div></div>
+    <div class="stat-card"><div class="stat-label">Total Spent</div><div class="stat-value" style="color:var(--warning)">₹${totalSpent.toLocaleString()}</div></div>
+  `;
+
+  list.innerHTML = bookings.map(b => `
+    <div style="background:var(--surface);border:1px solid rgba(108,71,255,0.15);border-radius:12px;padding:20px;margin-bottom:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+      <div style="font-size:2rem">${getCategoryIcon('music')}</div>
+      <div style="flex:1">
+        <div style="font-weight:800;font-size:1.05rem">${b.eventName || 'Event #'+b.eventId}</div>
+        <div style="color:var(--muted);font-size:0.85rem;margin-top:4px">
+          🎫 ${b.seats || b.numberOfSeats || '?'} ticket(s) · 
+          ${b.bookedAt ? formatDate(b.bookedAt.split('T')[0]) : ''}
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-weight:800;color:var(--primary)">₹${(b.totalPrice||0).toLocaleString()}</div>
+        <span style="padding:4px 10px;border-radius:99px;font-size:0.75rem;font-weight:700;
+          background:${b.status==='CONFIRMED'?'rgba(34,197,94,0.15)':'rgba(239,68,68,0.15)'};
+          color:${b.status==='CONFIRMED'?'var(--success)':'var(--danger)'}">
+          ${b.status}
+        </span>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  updateAuthUI();
+  updateSavedCount();
+  loadEvents();
+
+  // Close modals on overlay click
+  document.querySelectorAll('.modal-overlay').forEach(o => {
+    o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+  });
+
+  // Enter key on auth form
+  document.getElementById('auth-password').addEventListener('keydown', e => {
+    if (e.key === 'Enter') submitAuth();
+  });
+});
+</script>
+</body>
+</html>
