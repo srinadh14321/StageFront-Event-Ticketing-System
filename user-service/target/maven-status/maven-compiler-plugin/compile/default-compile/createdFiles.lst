@@ -1,0 +1,17 @@
+com\stagefront\userservice\dto\UserProfileResponse.class
+com\stagefront\userservice\exception\ResourceNotFoundException.class
+com\stagefront\userservice\exception\DuplicateResourceException.class
+com\stagefront\userservice\security\JwtAuthenticationFilter.class
+com\stagefront\userservice\security\JwtUtil.class
+com\stagefront\userservice\dto\ApiResponse.class
+com\stagefront\userservice\dto\UserProfileRequest.class
+com\stagefront\userservice\security\SecurityConfig.class
+com\stagefront\userservice\controller\UserProfileController.class
+com\stagefront\userservice\config\OpenApiConfig.class
+com\stagefront\userservice\repository\UserProfileRepository.class
+com\stagefront\userservice\UserServiceApplication.class
+com\stagefront\userservice\entity\UserProfile.class
+com\example\demo\UserServiceApplication.class
+com\stagefront\userservice\service\UserProfileService.class
+com\stagefront\userservice\exception\GlobalExceptionHandler.class
+com\example\demo\ServletInitializer.class
